@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>App Chấm Điểm Phát Âm Tiếng Anh (US)</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+        button {
+            padding: 12px 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-weight: bold;
+        }
+        .btn-listen {
+            background-color: #3498db;
+            color: white;
+        }
+        .btn-listen:hover { background-color: #2980b9; }
+        
+        .btn-speak {
+            background-color: #2ecc71;
+            color: white;
+        }
+        .btn-speak:hover { background-color: #27ae60; }
+        .btn-speak.recording {
+            background-color: #e74c3c;
+            animation: pulse 1.5s infinite;
+        }
+        
+        .result-box {
+            margin-top: 25px;
+            padding: 15px;
+            border-radius: 8px;
+            background-color: #f9f9f9;
+            border-left: 5px solid #ddd;
+            text-align: left;
+        }
+        .score {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-top: 10px;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Phát Âm Tiếng Anh Chuẩn Mỹ</h2>
+    <p style="color: #666; font-size: 14px;">Nhập từ/câu, nghe máy đọc mẫu rồi nhấn "Nói" để chấm điểm.</p>
+    
+    <input type="text" id="text-input" value="Beautiful day" placeholder="Nhập từ hoặc câu tiếng Anh ở đây...">
+    
+    <div class="btn-group">
+        <button class="btn-listen" onclick="playSample()">🔊 Nghe mẫu (US)</button>
+        <button class="btn-speak" id="speak-btn" onclick="startRecognition()">🎙️ Nhấn để Nói</button>
+    </div>
+
+    <div class="result-box" id="result-section" style="display: none;">
+        <div><strong>Bạn đã nói:</strong> <span id="user-speech" style="color: #e67e22; font-weight: 500;">...</span></div>
+        <div class="score" id="score-display">Điểm: --</div>
+        <div id="feedback-msg" style="margin-top: 5px; font-style: italic; color: #555;"></div>
+    </div>
+</div>
+
+<script>
+    // Kiểm tra trình duyệt có hỗ trợ Web Speech API không
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    
+    if (!SpeechRecognition) {
+        alert("Trình duyệt của bạn không hỗ trợ nhận diện giọng nói. Vui lòng dùng Google Chrome hoặc Microsoft Edge.");
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US'; // Đặt ngôn ngữ nhận diện là Tiếng Anh (Mỹ)
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    const speakBtn = document.getElementById('speak-btn');
+    const resultSection = document.getElementById('result-section');
+    const userSpeechText = document.getElementById('user-speech');
+    const scoreDisplay = document.getElementById('score-display');
+    const feedbackMsg = document.getElementById('feedback-msg');
+
+    // 1. Hàm phát âm mẫu (Text-to-Speech)
+    function playSample() {
+        const text = document.getElementById('text-input').value.trim();
+        if (!text) {
+            alert("Vui lòng nhập chữ trước khi nghe mẫu!");
+            return;
+        }
+        
+        // Hủy các lượt nói đang dở (nếu có)
+        window.speechSynthesis.cancel();
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        
+        // Tìm và ép sử dụng giọng chuẩn Anh-Mỹ (en-US) của Google nếu có
+        const voices = window.speechSynthesis.getVoices();
+        const usVoice = voices.find(voice => voice.lang === 'en-US' && voice.name.includes('Google'));
+        if (usVoice) {
+            utterance.voice = usVoice;
+        } else {
+            utterance.lang = 'en-US'; 
+        }
+        
+        window.speechSynthesis.speak(utterance);
+    }
+
+    // Nạp danh sách giọng nói (bắt buộc cho một số trình duyệt như Chrome)
+    window.speechSynthesis.onvoiceschanged = () => {};
+
+    // 2. Hàm
